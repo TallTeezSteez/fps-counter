@@ -1,0 +1,10 @@
+bin/
+obj/
+publish/
+pm/
+*.zip
+.vs/
+*.user
+.superpowers/
+src/FpsCounter.App/tools/PresentMon.exe
+src/FpsCounter.App/tools/PresentMon-LICENSE.txt

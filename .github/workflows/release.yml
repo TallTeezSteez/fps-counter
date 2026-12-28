@@ -1,0 +1,61 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version number, like 0.1.0"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  PRESENTMON_TAG: v2.6.0
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check the version number
+        shell: pwsh
+        run: if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw "Version must look like 0.1.0" }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test
+        run: dotnet test tests/FpsCounter.Core.Tests -c Release
+
+      - name: Get PresentMon from Intel's official release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force pm | Out-Null
+          gh release download $env:PRESENTMON_TAG --repo GameTechDev/PresentMon --pattern "PresentMon-*-x64.exe" --dir pm
+          $exe = Get-ChildItem pm -Filter "PresentMon-*-x64.exe" | Select-Object -First 1
+          if (-not $exe) { throw "PresentMon console exe not found in release $env:PRESENTMON_TAG. Check the asset name." }
+          $sig = Get-AuthenticodeSignature $exe.FullName
+          if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Intel') {
+            throw "PresentMon.exe is not signed by Intel (status: $($sig.Status)). Refusing to bundle it."
+          }
+          Copy-Item $exe.FullName src/FpsCounter.App/tools/PresentMon.exe
+          gh api repos/GameTechDev/PresentMon/contents/LICENSE.txt -H "Accept: application/vnd.github.raw" > src/FpsCounter.App/tools/PresentMon-LICENSE.txt
+
+      - name: Build
+        shell: pwsh
+        run: dotnet publish src/FpsCounter.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true "-p:Version=$env:VERSION" -o publish
+
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path publish/* -DestinationPath "FpsCounter.zip"
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v$env:VERSION" "FpsCounter.zip" --target "${{ github.sha }}" --title "FPS Counter $env:VERSION" --notes "FPS Counter $env:VERSION"
