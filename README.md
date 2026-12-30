@@ -1,8 +1,15 @@
 # FPS Counter
 
-A small FPS counter for Windows games. No ads, no account, nothing sent anywhere.
+FPS Counter shows frame rate and PC performance in a small Windows overlay.
 
-It shows frames per second, the 1% low and the delay, plus graphics card, processor and memory if you want them.
+- See frames per second while you play.
+- Check the slowest one percent of frames and the delay.
+- Follow graphics load, temperature, processor use and memory.
+- Fit the readings into a smaller box.
+
+![FPS Counter with sample data](docs/showcase/1.jpg)
+
+## Get started
 
 - **Download:** [FpsCounter.zip](https://github.com/TallTeezSteez/fps-counter/releases/latest/download/FpsCounter.zip). Unzip it and run `FpsCounter.exe`. If Windows says "Windows protected your PC", click **More info**, then **Run anyway**.
 - **It never touches a game.** It reads Windows' own frame record through Intel's free [PresentMon](https://github.com/GameTechDev/PresentMon) and draws in a window of its own. No injection, no hooks, no reading game memory.
